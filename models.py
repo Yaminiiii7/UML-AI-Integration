@@ -37,10 +37,21 @@ class FoodItem:
         self.price = price
         self.category = category
         self.popularity_rating = popularity_rating
+        self.times_ordered = 0
+
+    def record_order(self):
+        """Increment the running count of how many times this item was ordered."""
+        self.times_ordered += 1
+
+    def record_removal(self):
+        """Decrement the order count when an item is removed from an order."""
+        if self.times_ordered > 0:
+            self.times_ordered -= 1
 
     def get_info(self):
         """Return a human-readable summary of the item."""
-        return f"{self.name} ({self.category}) - ${self.price:.2f}, rating {self.popularity_rating}"
+        return (f"{self.name} ({self.category}) - ${self.price:.2f}, "
+                f"rating {self.popularity_rating}, ordered {self.times_ordered}x")
 
 
 class Menu:
@@ -61,9 +72,17 @@ class Menu:
         """Return all items belonging to the given category."""
         return [item for item in self.items if item.category == category]
 
+    def filter_by_rating(self, min_rating):
+        """Return all items with a popularity rating of at least min_rating."""
+        return [item for item in self.items if item.popularity_rating >= min_rating]
+
     def get_all_items(self):
         """Return the full list of food items on the menu."""
         return self.items
+
+    def most_popular(self):
+        """Return menu items ranked by how many times they've been ordered (most first)."""
+        return sorted(self.items, key=lambda item: item.times_ordered, reverse=True)
 
 
 class Transaction:
@@ -77,11 +96,13 @@ class Transaction:
     def add_item(self, item):
         """Add a selected food item to the transaction."""
         self.items.append(item)
+        item.record_order()
         self.total_cost = self.compute_total_cost()
 
     def remove_item(self, item):
         """Remove a selected food item from the transaction."""
         self.items.remove(item)
+        item.record_removal()
         self.total_cost = self.compute_total_cost()
 
     def compute_total_cost(self):
